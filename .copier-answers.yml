@@ -1,0 +1,12 @@
+# Changes here will be overwritten by Copier
+_commit: 02e6111
+_src_path: git@github.com:luca-penasa/wolt-python-package-cookiecutter.git
+author_email: luca.penasa@gmail.com
+author_name: Luca Penasa
+github_username: luca-penasa
+module_name: esa_pds4_packager
+project_name: ESA PDS4 Packager
+project_short_desription: ESA's PDS4 packager python wrapper
+project_url_slug: esa-pds4-packager
+publish_docs_on_gh_pages: false
+publish_package_on_pypi: false

@@ -1,0 +1,493 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?xml-model href="https://pds.nasa.gov/pds4/pds/v1/PDS4_PDS_1J00.sch" schematypens="http://purl.oclc.org/dsdl/schematron"?>
+<?xml-model href="https://pds.nasa.gov/pds4/disp/v1/PDS4_DISP_1J00_1510.sch" schematypens="http://purl.oclc.org/dsdl/schematron"?>
+<?xml-model href="https://pds.nasa.gov/pds4/img/v1/PDS4_IMG_1J00_1920.sch" schematypens="http://purl.oclc.org/dsdl/schematron"?>
+<?xml-model href="https://pds.nasa.gov/pds4/geom/v1/PDS4_GEOM_1J00_1980.sch" schematypens="http://purl.oclc.org/dsdl/schematron"?>
+<?xml-model href="https://psa.esa.int/psa/v1/PDS4_PSA_1J00_1401.sch"          schematypens="http://purl.oclc.org/dsdl/schematron" ?>
+<?xml-model href="https://psa.esa.int/psa/juice/v1/PDS4_JUICE_1J00_1003.sch" schematypens="http://purl.oclc.org/dsdl/schematron" ?>
+<?xml-model href="https://psa.esa.int/psa/juice/v1/PDS4_JUICE_JANUS_1J00_1012.sch" schematypens="http://purl.oclc.org/dsdl/schematron" ?>
+
+
+<Product_Observational xmlns="http://pds.nasa.gov/pds4/pds/v1"
+    xmlns:disp="http://pds.nasa.gov/pds4/disp/v1"
+    xmlns:img="http://pds.nasa.gov/pds4/img/v1"
+    xmlns:geom="http://pds.nasa.gov/pds4/geom/v1"
+    xmlns:msn="http://pds.nasa.gov/pds4/mission/msn/v1"
+    xmlns:pds="http://pds.nasa.gov/pds4/pds/v1"
+    xmlns:psa="http://psa.esa.int/psa/v1"
+    xmlns:juice_janus="http://psa.esa.int/psa/juice/janus/v1"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="
+       http://pds.nasa.gov/pds4/pds/v1          https://pds.nasa.gov/pds4/pds/v1/PDS4_PDS_1J00.xsd
+       http://pds.nasa.gov/pds4/disp/v1         https://pds.nasa.gov/pds4/disp/v1/PDS4_DISP_1J00_1510.xsd
+       http://pds.nasa.gov/pds4/img/v1          https://pds.nasa.gov/pds4/img/v1/PDS4_IMG_1J00_1920.xsd
+       http://pds.nasa.gov/pds4/geom/v1         https://pds.nasa.gov/pds4/geom/v1/PDS4_GEOM_1J00_1980.xsd
+       http://psa.esa.int/psa/v1                https://psa.esa.int/psa/v1/PDS4_PSA_1J00_1401.xsd
+       http://psa.esa.int/psa/juice/v1          https://psa.esa.int/psa/juice/v1/PDS4_JUICE_1J00_1003.xsd
+       http://psa.esa.int/psa/juice/janus/v1    https://psa.esa.int/psa/juice/v1/PDS4_JUICE_JANUS_1J00_1012.xsd
+       ">
+
+    <pds:Identification_Area>
+        <pds:logical_identifier>urn:esa:psa:juice_janus:data_raw:janus_raw_sc_0777552953_0000_01_20240821t105625_0000</pds:logical_identifier>
+        <pds:version_id>1.0</pds:version_id>
+        <pds:title>Janus Cruise Image</pds:title>
+        <pds:information_model_version>1.19.0.0</pds:information_model_version>
+        <pds:product_class>Product_Observational</pds:product_class>
+        <pds:Modification_History>
+            <pds:Modification_Detail>
+                <pds:modification_date>2025-07-02</pds:modification_date>
+                <pds:version_id>1.0</pds:version_id>
+                <pds:description>
+                PDS4 label for Janus Cruise data
+            </pds:description>
+            </pds:Modification_Detail>
+        </pds:Modification_History>
+    </pds:Identification_Area>
+
+    <pds:Observation_Area>
+        <pds:comment>Label for Janus cruise image files</pds:comment>
+        <pds:Time_Coordinates>
+            <pds:start_date_time>2024-08-21T10:56:14.720Z</pds:start_date_time>
+            <pds:stop_date_time>2024-08-21T10:56:15.163Z</pds:stop_date_time>
+        </pds:Time_Coordinates>
+
+        <pds:Primary_Result_Summary>
+            <pds:purpose>Supporting Observation</pds:purpose>
+            <pds:processing_level>Raw</pds:processing_level>
+            <pds:description>Lunar Earth Gravity Assist</pds:description>
+            <pds:Science_Facets>
+                <pds:wavelength_range>Visible</pds:wavelength_range>
+                <pds:discipline_name>Imaging</pds:discipline_name>
+            </pds:Science_Facets>
+        </pds:Primary_Result_Summary>
+
+        <pds:Investigation_Area>
+            <pds:name>JUICE</pds:name>
+            <pds:type>Mission</pds:type>
+            <pds:Internal_Reference>
+                <pds:lid_reference>urn:esa:psa:context:investigation:mission.juice</pds:lid_reference>
+                <pds:reference_type>data_to_investigation</pds:reference_type>
+            </pds:Internal_Reference>
+        </pds:Investigation_Area>
+
+        <pds:Observing_System>
+            <pds:description>Janus Camera</pds:description>
+            <pds:Observing_System_Component>
+                <pds:name>JUICE</pds:name>
+                <pds:type>Host</pds:type>
+                <pds:description>JUPITER ICY MOONS EXPLORER</pds:description>
+                <pds:Internal_Reference>
+                    <pds:lid_reference>urn:esa:psa:context:instrument_host:spacecraft.juice</pds:lid_reference>
+                    <pds:reference_type>is_instrument_host</pds:reference_type>
+                </pds:Internal_Reference>
+            </pds:Observing_System_Component>
+
+            <pds:Observing_System_Component>
+                <pds:name>JANUS</pds:name>
+                <pds:type>Instrument</pds:type>
+                <pds:description>Jovis, Amorum ac Natorum Undique Scrutator</pds:description>
+                <pds:Internal_Reference>
+                    <pds:lid_reference>urn:esa:psa:context:instrument:juice.janus</pds:lid_reference>
+                    <pds:reference_type>is_instrument</pds:reference_type>
+                </pds:Internal_Reference>
+            </pds:Observing_System_Component>
+        </pds:Observing_System>
+
+        <pds:Target_Identification>
+            <pds:name>Star Field</pds:name>
+            <pds:type>Star</pds:type>
+            <pds:Internal_Reference>
+                <pds:lid_reference>urn:nasa:pds:context:target:calibration_field.starfield</pds:lid_reference>
+                <pds:reference_type>data_to_target</pds:reference_type>
+            </pds:Internal_Reference>
+        </pds:Target_Identification>
+
+        <pds:Mission_Area>
+            <psa:Mission_Information>
+                <psa:spacecraft_clock_start_count>1/0777552983:34599</psa:spacecraft_clock_start_count>
+                <psa:spacecraft_clock_stop_count>1/0777552983:63617</psa:spacecraft_clock_stop_count>
+                <psa:mission_phase_name>Lunar Earth Gravity Assist</psa:mission_phase_name>
+                <psa:mission_phase_identifier>lega</psa:mission_phase_identifier>
+                <psa:start_orbit_number>0</psa:start_orbit_number>
+                <psa:stop_orbit_number>0</psa:stop_orbit_number>
+            </psa:Mission_Information>
+
+            <psa:Observation_Context>
+                <psa:instrument_pointing_mode>Target</psa:instrument_pointing_mode>
+                <psa:observation_identifier>LEGA</psa:observation_identifier>
+            </psa:Observation_Context>
+
+            <psa:Processing_Context>
+                <psa:processing_software_title>tm2raw</psa:processing_software_title>
+                <psa:processing_software_version>1.2</psa:processing_software_version>
+                <psa:Processing_Inputs>
+                    <psa:Processing_Input_Identification>
+                        <psa:type>SPICE kernel</psa:type>
+                        <psa:file_name>juice_ops_v460_20250630_001</psa:file_name>
+                    </psa:Processing_Input_Identification>
+
+                    <psa:Processing_Input_Identification>
+                        <psa:type>telemetry</psa:type>
+                        <psa:file_name>JAN1_37000018_2024.235.00.32.47.429[0]</psa:file_name>
+                    </psa:Processing_Input_Identification>
+                </psa:Processing_Inputs>
+            </psa:Processing_Context>
+
+            <juice_janus:Acquisition_Properties>
+                <juice_janus:cover_status_hw>Open</juice_janus:cover_status_hw>
+                <juice_janus:cover_status_sw>Unknown</juice_janus:cover_status_sw>
+                <juice_janus:instrument_mode>Science Mode</juice_janus:instrument_mode>
+                <juice_janus:image_session_id>777552953</juice_janus:image_session_id>
+                <juice_janus:image_number>0</juice_janus:image_number>
+                <juice_janus:make_image_time>2024-08-21T10:56:14.220Z</juice_janus:make_image_time>
+                <juice_janus:start_exposure_time>2024-08-21T10:56:14.220Z</juice_janus:start_exposure_time>
+                <juice_janus:stop_exposure_time>2024-08-21T10:56:15.663Z</juice_janus:stop_exposure_time>
+                <juice_janus:filter_wheel_direction>CCW</juice_janus:filter_wheel_direction>
+                <juice_janus:filter_wheel_snapin>1</juice_janus:filter_wheel_snapin>
+                <juice_janus:force_filter_wheel_snapin>0</juice_janus:force_filter_wheel_snapin>
+            </juice_janus:Acquisition_Properties>
+
+            <juice_janus:Onboard_Processing>
+                <juice_janus:bad_pixel_correction>0</juice_janus:bad_pixel_correction>
+                <juice_janus:bad_pixel_map_name>None</juice_janus:bad_pixel_map_name>
+                <juice_janus:bad_pixel_count>0</juice_janus:bad_pixel_count>
+                <juice_janus:fpn_correction>0</juice_janus:fpn_correction>
+                <juice_janus:fpn_map_name>None</juice_janus:fpn_map_name>
+                <juice_janus:spike_correction>0</juice_janus:spike_correction>
+                <juice_janus:spike_maximum_value>0</juice_janus:spike_maximum_value>
+                <juice_janus:spike_distance>0</juice_janus:spike_distance>
+                <juice_janus:spike_count>0</juice_janus:spike_count>
+                <juice_janus:subframe_defined>0</juice_janus:subframe_defined>
+                <juice_janus:compression_enabled>1</juice_janus:compression_enabled>
+            </juice_janus:Onboard_Processing>
+
+            <juice_janus:Onground_Processing>
+                <juice_janus:asw_tick_len unit="ms">0.999989</juice_janus:asw_tick_len>
+                <juice_janus:peu_tick_len unit="ms">0.2215002</juice_janus:peu_tick_len>
+                <juice_janus:lost_packets_count>0</juice_janus:lost_packets_count>
+                <juice_janus:lost_cmprs_pixels>0</juice_janus:lost_cmprs_pixels>
+            </juice_janus:Onground_Processing>
+
+            <juice_janus:PEU_Registers>
+                <juice_janus:p_l_exposure>515</juice_janus:p_l_exposure>
+                <juice_janus:p_f_exposure>2</juice_janus:p_f_exposure>
+                <juice_janus:p_y_start_addr>0</juice_janus:p_y_start_addr>
+                <juice_janus:p_y_length>2000</juice_janus:p_y_length>
+                <juice_janus:p_n_frames>1</juice_janus:p_n_frames>
+                <juice_janus:c_make_frame>0001</juice_janus:c_make_frame>
+                <juice_janus:h_version>048a</juice_janus:h_version>
+                <juice_janus:h_time_low>7815</juice_janus:h_time_low>
+                <juice_janus:h_time_high>2</juice_janus:h_time_high>
+                <juice_janus:h_c_temp>712</juice_janus:h_c_temp>
+                <juice_janus:h_d_temp>1413</juice_janus:h_d_temp>
+                <juice_janus:h_e_temp>1707</juice_janus:h_e_temp>
+                <juice_janus:h_r_temp>1615</juice_janus:h_r_temp>
+                <juice_janus:h_frame_counter>1</juice_janus:h_frame_counter>
+                <juice_janus:h_status>0007</juice_janus:h_status>
+                <juice_janus:h_last_cmd>0001</juice_janus:h_last_cmd>
+                <juice_janus:c_diagnostic>0000</juice_janus:c_diagnostic>
+                <juice_janus:c_reset_time>ffff</juice_janus:c_reset_time>
+            </juice_janus:PEU_Registers>
+
+            <juice_janus:ASW_Parameters>
+                <juice_janus:image_ncol>1504</juice_janus:image_ncol>
+                <juice_janus:image_nrow>2000</juice_janus:image_nrow>
+                <juice_janus:roi_srow>0</juice_janus:roi_srow>
+                <juice_janus:roi_nrow>2000</juice_janus:roi_nrow>
+                <juice_janus:roi_scol>0</juice_janus:roi_scol>
+                <juice_janus:roi_ncol>1504</juice_janus:roi_ncol>
+                <juice_janus:prepro_flags>10100000</juice_janus:prepro_flags>
+                <juice_janus:cover_switch_status>2</juice_janus:cover_switch_status>
+                <juice_janus:cover_logic_status>1</juice_janus:cover_logic_status>
+                <juice_janus:binning>1</juice_janus:binning>
+                <juice_janus:compression>0</juice_janus:compression>
+                <juice_janus:num_img>0</juice_janus:num_img>
+                <juice_janus:filter_wheel_status>10000001</juice_janus:filter_wheel_status>
+                <juice_janus:hk_time>53969785</juice_janus:hk_time>
+                <juice_janus:img_time>53970384</juice_janus:img_time>
+                <juice_janus:ref_scet>777552983</juice_janus:ref_scet>
+                <juice_janus:ref_time>53968314</juice_janus:ref_time>
+                <juice_janus:peu_mkimg_time>53968342</juice_janus:peu_mkimg_time>
+                <juice_janus:peu_reset_time>53938579</juice_janus:peu_reset_time>
+                <juice_janus:peu_reset_time_usec>53938579199</juice_janus:peu_reset_time_usec>
+                <juice_janus:bad_pixel_count>0</juice_janus:bad_pixel_count>
+                <juice_janus:spike_count>0</juice_janus:spike_count>
+                <juice_janus:spike_max_val>0</juice_janus:spike_max_val>
+                <juice_janus:spike_dist>0</juice_janus:spike_dist>
+                <juice_janus:ohu_temp1>36064</juice_janus:ohu_temp1>
+                <juice_janus:ohu_temp2>35472</juice_janus:ohu_temp2>
+                <juice_janus:ohu_temp3>36128</juice_janus:ohu_temp3>
+                <juice_janus:ohu_temp4>35440</juice_janus:ohu_temp4>
+                <juice_janus:ohu_temp5>36384</juice_janus:ohu_temp5>
+                <juice_janus:dpm_temp1>42208</juice_janus:dpm_temp1>
+                <juice_janus:dpm_temp2>41264</juice_janus:dpm_temp2>
+                <juice_janus:ref_temp>39344</juice_janus:ref_temp>
+                <juice_janus:peu_parity_count>0</juice_janus:peu_parity_count>
+                <juice_janus:peu_error_flags>0</juice_janus:peu_error_flags>
+            </juice_janus:ASW_Parameters>
+        </pds:Mission_Area>
+
+        <pds:Discipline_Area>
+            <disp:Display_Settings>
+                <pds:Local_Internal_Reference>
+                    <pds:local_identifier_reference>janus_raw_sc_0777552953_0000_01_20240821t105625_0000</pds:local_identifier_reference>
+                    <pds:local_reference_type>display_settings_to_array</pds:local_reference_type>
+                </pds:Local_Internal_Reference>
+
+                <disp:Display_Direction>
+                    <disp:horizontal_display_axis>Sample</disp:horizontal_display_axis>
+                    <disp:horizontal_display_direction>Right to Left</disp:horizontal_display_direction>
+                    <disp:vertical_display_axis>Line</disp:vertical_display_axis>
+                    <disp:vertical_display_direction>Top to Bottom</disp:vertical_display_direction>
+                </disp:Display_Direction>
+            </disp:Display_Settings>
+
+            <img:Imaging>
+                <pds:Local_Internal_Reference>
+                    <pds:local_identifier_reference>janus_raw_sc_0777552953_0000_01_20240821t105625_0000</pds:local_identifier_reference>
+                    <pds:local_reference_type>imaging_parameters_to_image_object</pds:local_reference_type>
+                </pds:Local_Internal_Reference>
+
+                <img:Instrument_State>
+                    <img:Device_Temperatures>
+                        <img:Device_Temperature>
+                            <img:device_name>DETECTOR_TEMPERATURE</img:device_name>
+                            <img:temperature_value unit="degC">-35.4</img:temperature_value>
+                        </img:Device_Temperature>
+
+                        <img:Device_Temperature>
+                            <img:device_name>PEU_TEMPERATURE</img:device_name>
+                            <img:temperature_value unit="degC">10.7</img:temperature_value>
+                        </img:Device_Temperature>
+
+                        <img:Device_Temperature>
+                            <img:device_name>OHU_OPTWALL_TEMP</img:device_name>
+                            <img:temperature_value unit="degC">-22.1</img:temperature_value>
+                        </img:Device_Temperature>
+
+                        <img:Device_Temperature>
+                            <img:device_name>OHU_BAFFLEWALL_TEMP</img:device_name>
+                            <img:temperature_value unit="degC">-26.0</img:temperature_value>
+                        </img:Device_Temperature>
+
+                        <img:Device_Temperature>
+                            <img:device_name>OHU_PRIMIRROR_TEMP</img:device_name>
+                            <img:temperature_value unit="degC">-21.7</img:temperature_value>
+                        </img:Device_Temperature>
+
+                        <img:Device_Temperature>
+                            <img:device_name>OHU_SECMIRROR_TEMP</img:device_name>
+                            <img:temperature_value unit="degC">-26.2</img:temperature_value>
+                        </img:Device_Temperature>
+
+                        <img:Device_Temperature>
+                            <img:device_name>OHU_OMSOPE1_TEMP</img:device_name>
+                            <img:temperature_value unit="degC">-20.0</img:temperature_value>
+                        </img:Device_Temperature>
+
+                        <img:Device_Temperature>
+                            <img:device_name>DPM_PWRFETQ3_TEMP</img:device_name>
+                            <img:temperature_value unit="degC">18.4</img:temperature_value>
+                        </img:Device_Temperature>
+
+                        <img:Device_Temperature>
+                            <img:device_name>DPM_PWRFETQ5_TEMP</img:device_name>
+                            <img:temperature_value unit="degC">12.2</img:temperature_value>
+                        </img:Device_Temperature>
+                    </img:Device_Temperatures>
+                </img:Instrument_State>
+
+                <img:Commanded_Parameters>
+                    <img:Detector>
+                        <img:Shutter>
+                            <img:shutter_type>Rolling</img:shutter_type>
+                            <img:line_readout_time unit="ms">0.2215002</img:line_readout_time>
+                            <img:frame_readout_time unit="ms">443.0004000</img:frame_readout_time>
+                        </img:Shutter>
+                    </img:Detector>
+
+                    <img:Downsampling>
+                        <img:Pixel_Averaging_Dimensions>
+                            <img:height_pixels unit="pixel">1</img:height_pixels>
+                            <img:width_pixels unit="pixel">1</img:width_pixels>
+                        </img:Pixel_Averaging_Dimensions>
+                    </img:Downsampling>
+
+                    <img:Exposure>
+                        <img:exposure_duration unit="ms">1000.073</img:exposure_duration>
+                    </img:Exposure>
+
+                    <img:Onboard_Compression>
+                        <img:onboard_compression_class>Lossless</img:onboard_compression_class>
+                        <img:onboard_compression_mode>0</img:onboard_compression_mode>
+                        <img:onboard_compression_type>Wavelet</img:onboard_compression_type>
+                        <img:onboard_compression_ratio>2.249</img:onboard_compression_ratio>
+                    </img:Onboard_Compression>
+
+                    <img:Optical_Filter>
+                        <img:filter_name>Pan</img:filter_name>
+                        <img:filter_number>1</img:filter_number>
+                        <img:bandwidth unit="nm">500.0</img:bandwidth>
+                        <img:center_filter_wavelength unit="nm">650.0</img:center_filter_wavelength>
+                        <img:comment>Reference use: Monochromatic imaging</img:comment>
+                        <pds:Local_Internal_Reference>
+                            <pds:local_identifier_reference>janus_raw_sc_0777552953_0000_01_20240821t105625_0000</pds:local_identifier_reference>
+                            <pds:local_reference_type>data_to_optical_filter</pds:local_reference_type>
+                        </pds:Local_Internal_Reference>
+                    </img:Optical_Filter>
+
+                    <img:Subframe>
+                        <img:first_line>1</img:first_line>
+                        <img:first_sample>1</img:first_sample>
+                        <img:lines>2000</img:lines>
+                        <img:samples>1504</img:samples>
+                        <img:subframe_type>Software Only</img:subframe_type>
+                    </img:Subframe>
+                </img:Commanded_Parameters>
+            </img:Imaging>
+
+            <geom:Geometry>
+                <geom:SPICE_Kernel_Files>
+                    <geom:SPICE_Kernel_Identification>
+                        <geom:kernel_type>MK</geom:kernel_type>
+                        <geom:spice_kernel_file_name>juice_ops_v460_20250630_001</geom:spice_kernel_file_name>
+                        <geom:kernel_provenance>Mixed</geom:kernel_provenance>
+                    </geom:SPICE_Kernel_Identification>
+                </geom:SPICE_Kernel_Files>
+
+                <geom:Image_Display_Geometry>
+                    <geom:Display_Direction>
+                        <geom:horizontal_display_axis>Sample</geom:horizontal_display_axis>
+                        <geom:horizontal_display_direction>Right to Left</geom:horizontal_display_direction>
+                        <geom:vertical_display_axis>Line</geom:vertical_display_axis>
+                        <geom:vertical_display_direction>Top to Bottom</geom:vertical_display_direction>
+                    </geom:Display_Direction>
+
+                    <geom:Object_Orientation_RA_Dec>
+                        <geom:Reference_Pixel>
+                            <geom:vertical_coordinate_pixel unit="pixel">0</geom:vertical_coordinate_pixel>
+                            <geom:horizontal_coordinate_pixel unit="pixel">0</geom:horizontal_coordinate_pixel>
+                        </geom:Reference_Pixel>
+
+                        <geom:right_ascension_angle unit="deg">57.133</geom:right_ascension_angle>
+                        <geom:declination_angle unit="deg">19.416</geom:declination_angle>
+                        <geom:celestial_north_clock_angle unit="deg" nilReason="missing">0.0</geom:celestial_north_clock_angle>
+                        <geom:Reference_Frame_Identification>
+                            <geom:frame_spice_name>J2000</geom:frame_spice_name>
+                        </geom:Reference_Frame_Identification>
+                    </geom:Object_Orientation_RA_Dec>
+
+                    <geom:Object_Orientation_RA_Dec>
+                        <geom:Reference_Pixel>
+                            <geom:vertical_coordinate_pixel unit="pixel">1999</geom:vertical_coordinate_pixel>
+                            <geom:horizontal_coordinate_pixel unit="pixel">0</geom:horizontal_coordinate_pixel>
+                        </geom:Reference_Pixel>
+
+                        <geom:right_ascension_angle unit="deg">57.519</geom:right_ascension_angle>
+                        <geom:declination_angle unit="deg">17.747</geom:declination_angle>
+                        <geom:celestial_north_clock_angle unit="deg" nilReason="missing">0.0</geom:celestial_north_clock_angle>
+                        <geom:Reference_Frame_Identification>
+                            <geom:frame_spice_name>J2000</geom:frame_spice_name>
+                        </geom:Reference_Frame_Identification>
+                    </geom:Object_Orientation_RA_Dec>
+
+                    <geom:Object_Orientation_RA_Dec>
+                        <geom:Reference_Pixel>
+                            <geom:vertical_coordinate_pixel unit="pixel">0</geom:vertical_coordinate_pixel>
+                            <geom:horizontal_coordinate_pixel unit="pixel">1503</geom:horizontal_coordinate_pixel>
+                        </geom:Reference_Pixel>
+
+                        <geom:right_ascension_angle unit="deg">55.805</geom:right_ascension_angle>
+                        <geom:declination_angle unit="deg">19.135</geom:declination_angle>
+                        <geom:celestial_north_clock_angle unit="deg" nilReason="missing">0.0</geom:celestial_north_clock_angle>
+                        <geom:Reference_Frame_Identification>
+                            <geom:frame_spice_name>J2000</geom:frame_spice_name>
+                        </geom:Reference_Frame_Identification>
+                    </geom:Object_Orientation_RA_Dec>
+
+                    <geom:Object_Orientation_RA_Dec>
+                        <geom:Reference_Pixel>
+                            <geom:vertical_coordinate_pixel unit="pixel">1999</geom:vertical_coordinate_pixel>
+                            <geom:horizontal_coordinate_pixel unit="pixel">1503</geom:horizontal_coordinate_pixel>
+                        </geom:Reference_Pixel>
+
+                        <geom:right_ascension_angle unit="deg">56.203</geom:right_ascension_angle>
+                        <geom:declination_angle unit="deg">17.469</geom:declination_angle>
+                        <geom:celestial_north_clock_angle unit="deg" nilReason="missing">0.0</geom:celestial_north_clock_angle>
+                        <geom:Reference_Frame_Identification>
+                            <geom:frame_spice_name>J2000</geom:frame_spice_name>
+                        </geom:Reference_Frame_Identification>
+                    </geom:Object_Orientation_RA_Dec>
+
+                    <geom:Object_Orientation_RA_Dec>
+                        <geom:reference_pixel_location>Center</geom:reference_pixel_location>
+                        <geom:right_ascension_angle unit="deg">56.665</geom:right_ascension_angle>
+                        <geom:declination_angle unit="deg">18.443</geom:declination_angle>
+                        <geom:celestial_north_clock_angle unit="deg" nilReason="missing">0.0</geom:celestial_north_clock_angle>
+                        <geom:Reference_Frame_Identification>
+                            <geom:frame_spice_name>J2000</geom:frame_spice_name>
+                        </geom:Reference_Frame_Identification>
+                    </geom:Object_Orientation_RA_Dec>
+                </geom:Image_Display_Geometry>
+            </geom:Geometry>
+        </pds:Discipline_Area>
+    </pds:Observation_Area>
+
+    <pds:Reference_List>
+        <pds:Internal_Reference>
+            <pds:lidvid_reference>urn:esa:psa:juice_janus:geometry:janus_geo_0777552953_0000_01_20240821t105625_0000::1.0</pds:lidvid_reference>
+            <pds:reference_type>data_to_geometry</pds:reference_type>
+        </pds:Internal_Reference>
+    </pds:Reference_List>
+
+    <pds:File_Area_Observational>
+        <pds:File>
+            <pds:file_name>janus_raw_sc_0777552953_0000_01_20240821t105625_0000__1_0.vic</pds:file_name>
+            <pds:creation_date_time>2025-07-02T17:25:18.000000</pds:creation_date_time>
+            <pds:file_size unit="byte">6022016</pds:file_size>
+            <pds:md5_checksum>4dab00968a5e2ee40b87b00d2c3ec5d4</pds:md5_checksum>
+            <pds:comment>Image Data File</pds:comment>
+        </pds:File>
+
+        <pds:Header>
+            <pds:local_identifier>vicar_label</pds:local_identifier>
+            <pds:offset unit="byte">0</pds:offset>
+            <pds:object_length unit="byte">6016</pds:object_length>
+            <pds:parsing_standard_id>VICAR2</pds:parsing_standard_id>
+            <pds:description>VICAR Label</pds:description>
+        </pds:Header>
+
+        <pds:Array_2D_Image>
+            <pds:name>VICAR image array</pds:name>
+            <pds:local_identifier>janus_raw_sc_0777552953_0000_01_20240821t105625_0000</pds:local_identifier>
+            <pds:offset unit="byte">6016</pds:offset>
+            <pds:axes>2</pds:axes>
+            <pds:axis_index_order>Last Index Fastest</pds:axis_index_order>
+            <pds:Element_Array>
+                <pds:data_type>SignedLSB2</pds:data_type>
+                <pds:unit>DN</pds:unit>
+            </pds:Element_Array>
+
+            <pds:Axis_Array>
+                <pds:axis_name>Line</pds:axis_name>
+                <pds:elements>2000</pds:elements>
+                <pds:sequence_number>1</pds:sequence_number>
+            </pds:Axis_Array>
+
+            <pds:Axis_Array>
+                <pds:axis_name>Sample</pds:axis_name>
+                <pds:elements>1504</pds:elements>
+                <pds:sequence_number>2</pds:sequence_number>
+            </pds:Axis_Array>
+
+            <pds:Object_Statistics>
+                <pds:maximum>7954</pds:maximum>
+                <pds:minimum>464</pds:minimum>
+                <pds:mean>634.254</pds:mean>
+                <pds:standard_deviation>45.706</pds:standard_deviation>
+            </pds:Object_Statistics>
+        </pds:Array_2D_Image>
+    </pds:File_Area_Observational>
+</Product_Observational>
+
