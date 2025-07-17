@@ -28,7 +28,6 @@ class ValidationResult:
 class PDS4Packager:
     config: Config = field(factory=lambda: default_settings)
 
-
     @property
     def bin_path(self) -> Path:
         """
@@ -80,7 +79,9 @@ class PDS4Packager:
         Args:
             workspace_path: Path to the workspace containing the extracted packager
         """
-        self.config.logger.info(f"Running config synchronizer for mission: {self.config.mission}")
+        self.config.logger.info(
+            f"Running config synchronizer for mission: {self.config.mission}"
+        )
         self.config.logger.debug(f"Config synchronizer path: {self.synchronizer_path}")
 
         result = subprocess.run(
@@ -137,7 +138,9 @@ class PDS4Packager:
             / "pds4-packager-config-synchronizer"
         ).exists():
             if not force_download:
-                self.config.logger.info("PDS4 packager already set up, skipping download.")
+                self.config.logger.info(
+                    "PDS4 packager already set up, skipping download."
+                )
                 return
             self.config.logger.info("Force download enabled, proceeding with download.")
 
@@ -163,7 +166,9 @@ class PDS4Packager:
         with open(archive_file, "wb") as f:
             f.writelines(response.iter_content(chunk_size=8192))
 
-        self.config.logger.debug(f"Downloaded {archive_file.stat().st_size} bytes to {archive_file}")
+        self.config.logger.debug(
+            f"Downloaded {archive_file.stat().st_size} bytes to {archive_file}"
+        )
 
         # Change to workspace directory
         original_cwd = os.getcwd()
@@ -201,7 +206,9 @@ class PDS4Packager:
         """
         self.config.logger.info("Ensuring PDS4 packager is installed...")
         if self.packager_path.exists():
-            self.config.logger.info(f"PDS4 packager already exists at {self.packager_path}")
+            self.config.logger.info(
+                f"PDS4 packager already exists at {self.packager_path}"
+            )
 
         else:
             self.config.logger.info("PDS4 packager not found, installing...")
@@ -268,7 +275,9 @@ class PDS4Packager:
         result = subprocess.run(command, check=False, capture_output=True, text=True)
 
         if result.returncode != 0:
-            self.config.logger.error(f"Command failed with return code {result.returncode}")
+            self.config.logger.error(
+                f"Command failed with return code {result.returncode}"
+            )
             self.config.logger.error(f"Stderr: {self._clean_ansi(result.stderr)}")
             self.config.logger.error(f"Stdout: {self._clean_ansi(result.stdout)}")
 

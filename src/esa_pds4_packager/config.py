@@ -41,7 +41,9 @@ class Config:
     workspace_location: Path = ts.option(factory=get_cache_dir)
     temp_path: Path = ts.option(factory=get_tmp_dir)
     log_engine: str = ts.option(
-        default="loguru", help="Logging engine to use, either loguru or logging", converter=str.lower
+        default="loguru",
+        help="Logging engine to use, either loguru or logging",
+        converter=str.lower,
     )
 
     _logger: Any = field(init=False, repr=False)
