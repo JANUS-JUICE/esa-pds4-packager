@@ -133,6 +133,20 @@ class PDS4Packager:
             return path.with_suffix(".bat")
         return path
 
+    @property
+    def validator_path(self) -> Path:
+        """
+        Returns the path to the standalone, validate-only executable
+        (``pds4-packager-validate``) -- NASA's `validate` tool run directly
+        against a directory of PDS4 products, without pds4-packager's own
+        packaging step first. Much lighter/faster than `packager_path` when
+        only the pass/fail conformance result is needed -- see `validate`.
+        """
+        path = self.bin_path / "pds4-packager-validate"
+        if os.name == "nt":
+            return path.with_suffix(".bat")
+        return path
+
     def _subprocess_env(self) -> dict[str, str] | None:
         """
         Environment for a pds4-packager subprocess call.
@@ -353,6 +367,56 @@ class PDS4Packager:
 
         # Run the PDS4 packager command
         command = [str(packager), "-i", str(archive), "-o", str(output_dir), "-r"]
+        return self._run_and_classify(command)
+
+    def validate(
+        self, archive: PathLike, *, recursive: bool = True,
+    ) -> ValidationResult:
+        """
+        Validate a directory of PDS4 products directly (NASA's `validate`
+        tool, via the standalone ``pds4-packager-validate`` executable),
+        without packaging them into a delivery archive first.
+
+        Much lighter/faster than `validate_archive`: no output directory is
+        built at all, so this skips whatever `validate_archive`'s packaging
+        step does beyond running the validator itself (assembling the AIP,
+        writing every product into a fresh delivery-package layout, ...).
+        Prefer this when only the pass/fail conformance result matters, not
+        a built package -- use `validate_archive` (with a real
+        ``output_dir``) when you actually want the packaged output kept.
+
+        ``recursive`` (default ``True``) is ``pds4-packager-validate``'s own
+        ``-r`` -- descend into subdirectories of ``archive`` looking for
+        more PDS4 products, rather than only the ones directly inside it.
+        """
+        archive = Path(archive).resolve()
+
+        if not self.synchronizer_path.exists():
+            msg = f"PDS4 packager config synchronizer executable {self.synchronizer_path} does not exist. install the packager first."
+            raise FileNotFoundError(msg)
+
+        validator = self.validator_path
+        if not validator.exists():
+            raise FileNotFoundError(
+                f"PDS4 packager validate executable {validator} does not exist.",
+            )
+
+        if not archive.exists():
+            raise FileNotFoundError(f"Archive file {archive} does not exist.")
+
+        command = [str(validator), "-i", str(archive)]
+        if recursive:
+            command.append("-r")
+        return self._run_and_classify(command)
+
+    def _run_and_classify(self, command: list[str]) -> ValidationResult:
+        """
+        Run ``command`` (a `packager_path` or `validator_path` invocation),
+        log its outcome, and either raise `PDS4TechnicalError` (a tooling
+        crash -- see its docstring) or return a `ValidationResult`. Shared
+        by `validate_archive` and `validate`: identical output handling,
+        only the command itself (and what it produces on disk) differs.
+        """
         self.config.logger.info(f"Running command: {' '.join(command)}")
         result = subprocess.run(
             command,
