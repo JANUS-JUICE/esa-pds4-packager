@@ -42,12 +42,22 @@ if TYPE_CHECKING:
 
 _XSI_SCHEMA_LOCATION = "{http://www.w3.org/2001/XMLSchema-instance}schemaLocation"
 
-_VALIDATOR_LOG_PREFIX = "xsd-validate"
-"""Log line prefix every line `validate_directory` writes to its synthesized
-stdout carries, e.g. ``[ERROR] xsd-validate: a.lblx - line 190: ...`` --
-mirrors ``[ERROR] e.p.v.Pds4ValidatorImpl: a.lblx - ...``'s shape (so
-existing log-scraping/summarizing code recognizes it too) without claiming
-to *be* NASA's own validator, which this deliberately isn't."""
+_SUMMARY_LOG_PREFIX = "esa_pds4_packager.xsd_validate"
+"""Prefix for `validate_directory`'s own info/summary lines (how many
+products found, overall pass/fail) -- e.g. ``[INFO ] esa_pds4_packager.xsd_validate:
+Validating 67 PDS4 products found in ...``. Deliberately distinct from
+`_FINDING_MARKER`: a summary line is never a per-product finding, and a
+caller scraping for findings by marker must not pick up "N products raised
+validation issues" as if it were one."""
+
+_FINDING_MARKER = "XsdValidator:"
+"""Marker every per-product finding line (a schema violation, a malformed
+document, a label missing ``xsi:schemaLocation``) carries, e.g. ``[ERROR]
+XsdValidator: a.lblx - line 190: ...`` -- mirrors ``[ERROR]
+e.p.v.Pds4ValidatorImpl: a.lblx - ...``'s shape (so existing
+marker-based log-scraping/summarizing code can recognize this validator's
+findings too, by adding this marker alongside NASA's own) without
+claiming to *be* NASA's own validator, which this deliberately isn't."""
 
 
 class _LocalResolver(etree.Resolver):  # type: ignore[misc]
@@ -146,12 +156,12 @@ def validate_directory(
     `ValidationResult` from, so `PDS4Packager.validate_xsd` can share it.
 
     A label with no ``xsi:schemaLocation`` at all, or one that fails to
-    parse as XML, counts as invalid (reported via `_VALIDATOR_LOG_PREFIX`
-    lines) rather than being silently skipped.
+    parse as XML, counts as invalid (reported via `_FINDING_MARKER` lines,
+    same as a schema violation) rather than being silently skipped.
     """
     files = list(_iter_label_files(directory, recursive=recursive))
     lines = [
-        f"[INFO ] {_VALIDATOR_LOG_PREFIX}: Validating {len(files)} PDS4 "
+        f"[INFO ] {_SUMMARY_LOG_PREFIX}: Validating {len(files)} PDS4 "
         f"products found in {directory}",
     ]
     schema_cache: dict[str, etree.XMLSchema] = {}
@@ -165,7 +175,7 @@ def validate_directory(
         except etree.XMLSyntaxError as exc:
             is_valid = False
             lines.append(
-                f"[ERROR] {_VALIDATOR_LOG_PREFIX}: {path.name} - not well-formed "
+                f"[ERROR] {_FINDING_MARKER} {path.name} - not well-formed "
                 f"XML: {exc}",
             )
             continue
@@ -174,7 +184,7 @@ def validate_directory(
         if not schema_location:
             is_valid = False
             lines.append(
-                f"[ERROR] {_VALIDATOR_LOG_PREFIX}: {path.name} - no "
+                f"[ERROR] {_FINDING_MARKER} {path.name} - no "
                 "xsi:schemaLocation on the root element, cannot validate",
             )
             continue
@@ -185,19 +195,19 @@ def validate_directory(
 
         is_valid = False
         lines.extend(
-            f"[ERROR] {_VALIDATOR_LOG_PREFIX}: {path.name} - "
+            f"[ERROR] {_FINDING_MARKER} {path.name} - "
             f"line {error.line}: {error.message}"
             for error in schema.error_log
         )
 
     if is_valid:
         lines.append(
-            f"[INFO ] {_VALIDATOR_LOG_PREFIX}: PDS4 products in {directory} "
+            f"[INFO ] {_SUMMARY_LOG_PREFIX}: PDS4 products in {directory} "
             "passed validation",
         )
     else:
         lines.append(
-            f"[ERROR] {_VALIDATOR_LOG_PREFIX}: PDS4 products in {directory} "
+            f"[ERROR] {_SUMMARY_LOG_PREFIX}: PDS4 products in {directory} "
             "raised validation issues.",
         )
 
