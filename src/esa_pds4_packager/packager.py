@@ -10,6 +10,7 @@ import requests
 from attrs import define, field
 
 from esa_pds4_packager.config import Config, default_settings
+from esa_pds4_packager.xsd_validate import extract_dictionaries, validate_directory
 
 _TECHNICAL_ERROR_MARKERS = ("PackagerErrorHandler: Technical error",)
 """Fixed substrings that always mean a tooling crash, not a PDS4
@@ -114,6 +115,14 @@ class PDS4Packager:
         This is constructed based on the workspace location and mission.
         """
         return Path(self.config.workspace_location) / "pds4-packager" / "etc"
+
+    @property
+    def dictionaries_cache_path(self) -> Path:
+        """
+        Returns the directory `validate_xsd` extracts/caches PDS4 dictionary
+        XSDs into (flat, keyed by filename) -- see `ensure_xsd_cache`.
+        """
+        return Path(self.config.workspace_location) / "pds4-packager" / "xsd_cache"
 
     @property
     def synchronizer_path(self) -> Path:
@@ -416,6 +425,53 @@ class PDS4Packager:
         if recursive:
             command.append("-r")
         return self._run_and_classify(command)
+
+    def ensure_xsd_cache(self) -> None:
+        """
+        Populate `dictionaries_cache_path` from ``pds4-validate-data.jar``
+        (bundled under `etc_path`) if it isn't already -- see
+        `xsd_validate.extract_dictionaries`. Called automatically by
+        `validate_xsd`; exposed separately so callers can pay this
+        (small, one-time) cost up front instead of on the first
+        `validate_xsd` call.
+        """
+        jar_path = self.etc_path / "pds4-validate-data.jar"
+        if not jar_path.exists():
+            raise FileNotFoundError(
+                f"{jar_path} does not exist. install the packager first.",
+            )
+        extract_dictionaries(jar_path, self.dictionaries_cache_path)
+
+    def validate_xsd(
+        self, archive: PathLike, *, recursive: bool = True,
+    ) -> ValidationResult:
+        """
+        Validate a directory of PDS4 products against their own declared
+        XSDs only, in-process (no JVM subprocess) -- see the `xsd_validate`
+        module docstring for exactly what this does and doesn't check, and
+        why it's safe against this packager's dictionary set.
+
+        By far the fastest of the three validation methods (no JVM
+        startup, no Schematron): prefer it as the default, everyday check;
+        fall back to `validate` (adds Schematron via NASA's `validate`
+        tool) or `validate_archive` (also builds the delivery package) when
+        their extra coverage is specifically needed.
+        """
+        archive = Path(archive).resolve()
+        if not archive.exists():
+            raise FileNotFoundError(f"Archive file {archive} does not exist.")
+
+        self.ensure_xsd_cache()
+        self.config.logger.info(f"Running XSD-only validation on: {archive}")
+        is_valid, stdout, stderr = validate_directory(
+            archive, self.dictionaries_cache_path, recursive=recursive,
+        )
+        if is_valid:
+            self.config.logger.info("XSD validation completed successfully.")
+        else:
+            self.config.logger.error("XSD validation failed.")
+        self.config.logger.debug(f"Stdout: {stdout}")
+        return ValidationResult(is_valid, stdout=stdout, stderr=stderr)
 
     def _run_and_classify(self, command: list[str]) -> ValidationResult:
         """
