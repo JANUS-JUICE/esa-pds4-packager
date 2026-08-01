@@ -10,6 +10,13 @@ from attrs import define, field
 
 from esa_pds4_packager.config import Config, default_settings
 
+_TECHNICAL_ERROR_MARKER = "PackagerErrorHandler: Technical error"
+"""Log line prefix pds4-packager's own internal crash handler
+(`esa.pds4.packager.cli.PackagerErrorHandler`) always emits for a tooling
+failure -- distinct from `esa.pds4.validate.Pds4ValidatorImpl`'s own
+``[ERROR]`` lines, which report genuine per-product PDS4 conformance
+findings and never trigger `PDS4TechnicalError`."""
+
 
 @define
 class ValidationResult:
@@ -22,6 +29,35 @@ class ValidationResult:
         Returns True if the validation is successful (is_valid is True).
         """
         return self.is_valid
+
+
+class PDS4TechnicalError(RuntimeError):
+    """
+    Raised by `PDS4Packager.validate_archive` when pds4-packager itself
+    crashed -- an environment/tooling failure (an incompatible JVM, a
+    corrupted shared cache file, a Spring/Groovy bean-instantiation error)
+    -- rather than completing and reporting on the archive's PDS4
+    conformance. Detected from ``[ERROR] ...PackagerErrorHandler: Technical
+    error`` in the captured output, as opposed to
+    ``[ERROR] ...Pds4ValidatorImpl: ...`` lines, which are genuine
+    per-product conformance findings and never raise this.
+
+    Deliberately distinct from a `ValidationResult(is_valid=False, ...)`:
+    collapsing both into "invalid" would misrepresent a broken toolchain as
+    a real defect in the product being validated. Carries the full captured
+    stdout/stderr for diagnostics.
+    """
+
+    def __init__(self, stdout: str, stderr: str) -> None:
+        super().__init__(
+            "pds4-packager crashed before completing validation (this is "
+            "not a PDS4 conformance failure) -- see .stdout/.stderr for the "
+            "underlying error. Common causes: an incompatible JVM "
+            "(Config.java_home too old or too new for this packager build) "
+            "or a corrupted shared cache file.",
+        )
+        self.stdout = stdout
+        self.stderr = stderr
 
 
 @define
@@ -312,8 +348,18 @@ class PDS4Packager:
             self.config.logger.info("Command executed successfully.")
             self.config.logger.debug(f"Stdout: {self._clean_ansi(result.stdout)}")
             self.config.logger.debug(f"Stderr: {self._clean_ansi(result.stderr)}")
+
+        stdout = self._clean_ansi(result.stdout)
+        stderr = self._clean_ansi(result.stderr)
+        if _TECHNICAL_ERROR_MARKER in stdout or _TECHNICAL_ERROR_MARKER in stderr:
+            self.config.logger.error(
+                "pds4-packager crashed (technical error, not a PDS4 "
+                "conformance finding) -- see PDS4TechnicalError.stdout/.stderr",
+            )
+            raise PDS4TechnicalError(stdout, stderr)
+
         return ValidationResult(
             result.returncode == 0,
-            stdout=self._clean_ansi(result.stdout),
-            stderr=self._clean_ansi(result.stderr),
+            stdout=stdout,
+            stderr=stderr,
         )
