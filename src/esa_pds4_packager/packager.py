@@ -71,6 +71,14 @@ class PDS4TechnicalError(RuntimeError):
     collapsing both into "invalid" would misrepresent a broken toolchain as
     a real defect in the product being validated. Carries the full captured
     stdout/stderr for diagnostics.
+
+    Only raised when the subprocess *also* exited non-zero: observed in
+    practice under concurrent `validate`/`validate_archive` calls racing on
+    a shared local reference-data cache file, the crash text above can show
+    up in stderr *after* the tool has already reached and printed a real,
+    successful conclusion (exit code 0) -- e.g. a non-fatal failure in some
+    unrelated post-validation step. Gating on the exit code keeps that from
+    discarding a perfectly good result.
     """
 
     def __init__(self, stdout: str, stderr: str) -> None:
@@ -440,7 +448,9 @@ class PDS4Packager:
 
         stdout = self._clean_ansi(result.stdout)
         stderr = self._clean_ansi(result.stderr)
-        if _is_technical_error(stdout) or _is_technical_error(stderr):
+        if result.returncode != 0 and (
+            _is_technical_error(stdout) or _is_technical_error(stderr)
+        ):
             self.config.logger.error(
                 "pds4-packager crashed (technical error, not a PDS4 "
                 "conformance finding) -- see PDS4TechnicalError.stdout/.stderr",

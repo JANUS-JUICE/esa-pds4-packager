@@ -90,6 +90,32 @@ def test_validate_archive_raises_pds4_technical_error_on_a_bare_npe(
         packager.validate_archive(_archive(tmp_path), output_dir=tmp_path / "out")
 
 
+def test_validate_archive_does_not_raise_when_the_process_still_exited_zero(
+    packager: PDS4Packager,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Observed in practice: under concurrent validation runs racing on a
+    shared local reference-data cache file, the validator can print a real,
+    successful conclusion (`passed validation`) to stdout, exit 0, and
+    *still* have a NullPointerException show up in stderr from some
+    unrelated, non-fatal step. A crash-looking substring must not override
+    an actual successful exit code -- that would discard a perfectly good
+    result."""
+    run = MagicMock()
+    run.return_value = MagicMock(
+        returncode=0,
+        stdout="[INFO ] e.p.v.c.ValidationCli: PDS4 products in x passed validation",
+        stderr='Cannot invoke "com.google.gson.JsonObject.get(String)" because '
+        '"json" is null',
+    )
+    monkeypatch.setattr("esa_pds4_packager.packager.subprocess.run", run)
+
+    result = packager.validate_archive(_archive(tmp_path), output_dir=tmp_path / "out")
+
+    assert result.is_valid is True
+
+
 def test_validate_archive_returns_a_normal_result_for_a_real_validation_failure(
     packager: PDS4Packager,
     tmp_path: Path,
