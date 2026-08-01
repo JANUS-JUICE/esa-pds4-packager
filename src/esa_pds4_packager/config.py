@@ -45,6 +45,15 @@ class Config:
         help="Logging engine to use, either loguru or logging",
         converter=str.lower,
     )
+    java_home: Path | None = ts.option(
+        default=None,
+        help="JAVA_HOME to use when running pds4-packager, overriding whatever "
+        "'java' resolves to on the ambient PATH. The packager stack is a Java "
+        "tool with real version constraints (e.g. a too-old JVM is missing "
+        "methods it calls; a too-new one can break an older cached stack's "
+        "bundled Groovy/ASM libraries) -- set this when the system default "
+        "Java isn't a good match.",
+    )
 
     _logger: Any = field(init=False, repr=False)
 

@@ -72,6 +72,26 @@ class PDS4Packager:
             return path.with_suffix(".bat")
         return path
 
+    def _subprocess_env(self) -> dict[str, str] | None:
+        """
+        Environment for a pds4-packager subprocess call.
+
+        Returns ``None`` (inherit the ambient environment unchanged) unless
+        ``config.java_home`` is set, in which case ``JAVA_HOME`` is
+        overridden and ``java_home/bin`` is prepended to ``PATH`` -- the
+        packager's own launcher scripts prefer ``JAVA_HOME`` over whatever
+        ``java`` is first on ``PATH`` (see e.g. its ``bin/pds4-packager``
+        script), so setting both keeps this consistent regardless of how a
+        given script resolves its Java executable.
+        """
+        if self.config.java_home is None:
+            return None
+        java_home = Path(self.config.java_home)
+        env = dict(os.environ)
+        env["JAVA_HOME"] = str(java_home)
+        env["PATH"] = f"{java_home / 'bin'}{os.pathsep}{env.get('PATH', '')}"
+        return env
+
     def sync(self) -> None:
         """
         Run the PDS4 packager config synchronizer.
@@ -89,6 +109,7 @@ class PDS4Packager:
             check=False,
             capture_output=True,
             text=True,
+            env=self._subprocess_env(),
         )
 
         if result.returncode != 0:
@@ -272,7 +293,13 @@ class PDS4Packager:
         # Run the PDS4 packager command
         command = [str(packager), "-i", str(archive), "-o", str(output_dir), "-r"]
         self.config.logger.info(f"Running command: {' '.join(command)}")
-        result = subprocess.run(command, check=False, capture_output=True, text=True)
+        result = subprocess.run(
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+            env=self._subprocess_env(),
+        )
 
         if result.returncode != 0:
             self.config.logger.error(
