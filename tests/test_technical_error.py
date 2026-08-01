@@ -48,6 +48,48 @@ def test_validate_archive_raises_pds4_technical_error_on_a_packager_crash(
     assert "Unsupported class file major version 70" in exc_info.value.stdout
 
 
+def test_validate_archive_raises_pds4_technical_error_on_a_validator_npe(
+    packager: PDS4Packager,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """NASA's `validate` launcher crashing with an uncaught
+    NullPointerException (e.g. from a missing/corrupted shared reference-data
+    cache file) is a tooling crash too, not a PDS4 conformance finding --
+    even though it doesn't go through pds4-packager's own
+    PackagerErrorHandler."""
+    run = MagicMock()
+    run.return_value = MagicMock(
+        returncode=1,
+        stdout="gov.nasa.pds.validate.ValidateLauncher - Cannot invoke "
+        '"com.google.gson.JsonObject.get(String)" because "json" is null',
+        stderr="",
+    )
+    monkeypatch.setattr("esa_pds4_packager.packager.subprocess.run", run)
+
+    with pytest.raises(PDS4TechnicalError) as exc_info:
+        packager.validate_archive(_archive(tmp_path), output_dir=tmp_path / "out")
+
+    assert "json" in exc_info.value.stdout
+
+
+def test_validate_archive_raises_pds4_technical_error_on_a_bare_npe(
+    packager: PDS4Packager,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run = MagicMock()
+    run.return_value = MagicMock(
+        returncode=1,
+        stdout="",
+        stderr="java.lang.NullPointerException: something was null",
+    )
+    monkeypatch.setattr("esa_pds4_packager.packager.subprocess.run", run)
+
+    with pytest.raises(PDS4TechnicalError):
+        packager.validate_archive(_archive(tmp_path), output_dir=tmp_path / "out")
+
+
 def test_validate_archive_returns_a_normal_result_for_a_real_validation_failure(
     packager: PDS4Packager,
     tmp_path: Path,

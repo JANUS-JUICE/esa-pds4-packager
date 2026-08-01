@@ -1,4 +1,5 @@
 import os
+import re
 import subprocess
 import tarfile
 from os import PathLike
@@ -10,12 +11,36 @@ from attrs import define, field
 
 from esa_pds4_packager.config import Config, default_settings
 
-_TECHNICAL_ERROR_MARKER = "PackagerErrorHandler: Technical error"
-"""Log line prefix pds4-packager's own internal crash handler
-(`esa.pds4.packager.cli.PackagerErrorHandler`) always emits for a tooling
-failure -- distinct from `esa.pds4.validate.Pds4ValidatorImpl`'s own
-``[ERROR]`` lines, which report genuine per-product PDS4 conformance
-findings and never trigger `PDS4TechnicalError`."""
+_TECHNICAL_ERROR_MARKERS = ("PackagerErrorHandler: Technical error",)
+"""Fixed substrings that always mean a tooling crash, not a PDS4
+conformance finding. ``PackagerErrorHandler: Technical error`` is
+pds4-packager's own internal crash handler
+(`esa.pds4.packager.cli.PackagerErrorHandler`)."""
+
+_TECHNICAL_ERROR_PATTERNS = (
+    # Java's own "helpful NullPointerException" message (JEP 358, Java 14+)
+    # -- e.g. NASA's `validate` launcher (gov.nasa.pds.validate.ValidateLauncher)
+    # crashing with `Cannot invoke "JsonObject.get(String)" because "json" is
+    # null` when a shared local reference-data cache is missing/corrupted.
+    # Observed in practice under concurrent validation runs racing on the
+    # same `/tmp` cache file.
+    re.compile(r'Cannot invoke ".*?" because ".*?" is null'),
+    re.compile(r"\bNullPointerException\b"),
+)
+"""Patterns that mean an uncaught Java exception crashed the validator
+itself, as opposed to `esa.pds4.validate.Pds4ValidatorImpl`'s own
+``[ERROR]`` lines (Xerces ``cvc-*`` messages), which report genuine
+per-product PDS4 conformance findings and never match these. Neither
+`_TECHNICAL_ERROR_MARKERS` nor these are meant to be an exhaustive,
+hand-maintained list of every possible crash signature -- they're the
+signatures actually observed crashing a real validation run; add to either
+as new ones turn up."""
+
+
+def _is_technical_error(text: str) -> bool:
+    return any(marker in text for marker in _TECHNICAL_ERROR_MARKERS) or any(
+        pattern.search(text) for pattern in _TECHNICAL_ERROR_PATTERNS
+    )
 
 
 @define
@@ -351,7 +376,7 @@ class PDS4Packager:
 
         stdout = self._clean_ansi(result.stdout)
         stderr = self._clean_ansi(result.stderr)
-        if _TECHNICAL_ERROR_MARKER in stdout or _TECHNICAL_ERROR_MARKER in stderr:
+        if _is_technical_error(stdout) or _is_technical_error(stderr):
             self.config.logger.error(
                 "pds4-packager crashed (technical error, not a PDS4 "
                 "conformance finding) -- see PDS4TechnicalError.stdout/.stderr",
