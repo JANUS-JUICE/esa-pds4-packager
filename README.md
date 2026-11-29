@@ -24,6 +24,28 @@
 pip install esa-pds4-packager
 ```
 
+## Keeping the packager current
+
+`PDS4Packager().ensure_installed()` installs pds4-packager on first use and,
+on every later call, checks ESA's server for a newer build and for a changed
+mission configuration (dictionaries, dictionary stacks, classifiers), and
+applies them. Settings (`Config`, or `ESA_PDS4_PACKAGER_*` environment
+variables):
+
+| Option | Default | Meaning |
+|---|---|---|
+| `version` | `latest` | `latest` (newest release), `SNAPSHOT`, or a release number such as `2.10` (pinned) |
+| `check_updates` | `true` | `false`: never contact the server (offline use) |
+| `update_timeout_s` | `5` | timeout of each check request |
+
+If the server can't be reached the check logs a warning and the existing
+installation is used. From a shell (e.g. in a container image):
+
+```sh
+esa-pds4-packager update     # check and apply updates
+esa-pds4-packager status     # installed version, config date, dictionary stack
+```
+
 ## Development
 
 * Clone this repository

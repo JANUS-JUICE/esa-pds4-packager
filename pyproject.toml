@@ -26,8 +26,12 @@ dependencies = [
     "loguru>=0.7.2,<0.8",
     "lxml>=6.1.1",
     "platformdirs>=4.3.8",
+    "requests>=2.31",
     "typed-settings[attrs]>=24.6.0",
 ]
+
+[project.scripts]
+esa-pds4-packager = "esa_pds4_packager.cli:main"
 
 [project.urls]
 documentation = "https://luca-penasa.github.io/esa-pds4-packager"

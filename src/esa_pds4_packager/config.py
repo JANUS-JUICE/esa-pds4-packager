@@ -34,9 +34,23 @@ class Config:
         converter=str.lower,
     )
     version: str = ts.option(
-        default="SNAPSHOT",
-        help="Version number of the PDS4 stack to use",
+        default="latest",
+        help="pds4-packager build to use: 'latest' (the newest release on ESA's "
+        "server, checked on every ensure_installed), 'SNAPSHOT' (the rolling "
+        "snapshot build) or a release number such as '2.10' (pinned).",
         converter=str,
+    )
+    check_updates: bool = ts.option(
+        default=True,
+        help="Ask ESA's server for a newer packager build and mission "
+        "configuration in ensure_installed. Unreachable server: warn and keep "
+        "the installation. False: never make a request (offline use).",
+    )
+    update_timeout_s: float = ts.option(
+        default=5.0,
+        help="Timeout in seconds of each update-check request (and the connect "
+        "timeout of a download).",
+        converter=float,
     )
     workspace_location: Path = ts.option(factory=get_cache_dir)
     temp_path: Path = ts.option(factory=get_tmp_dir)

@@ -219,3 +219,23 @@ def test_packager_ensure_xsd_cache_raises_file_not_found_without_the_jar(
 
     with pytest.raises(FileNotFoundError):
         instance.ensure_xsd_cache()
+
+
+def test_extract_dictionaries_refreshes_the_cache_when_the_jar_changes(
+    tmp_path: Path,
+) -> None:
+    """A config sync replaces the jar: its new dictionaries must reach the
+    cache, and the old ones must go."""
+    jar_path = tmp_path / "pds4-validate-data.jar"
+    with zipfile.ZipFile(jar_path, "w") as archive:
+        archive.writestr("dictionaries/PDS4_JUICE_JANUS_1J00_1012.xsd", _TEST_XSD)
+    cache_dir = tmp_path / "cache"
+    extract_dictionaries(jar_path, cache_dir)
+
+    jar_path.unlink()
+    with zipfile.ZipFile(jar_path, "w") as archive:
+        archive.writestr("dictionaries/PDS4_JUICE_JANUS_1J00_1014.xsd", _TEST_XSD)
+    extract_dictionaries(jar_path, cache_dir)
+
+    assert (cache_dir / "PDS4_JUICE_JANUS_1J00_1014.xsd").exists()
+    assert not (cache_dir / "PDS4_JUICE_JANUS_1J00_1012.xsd").exists()

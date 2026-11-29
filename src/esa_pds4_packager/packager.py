@@ -1,16 +1,30 @@
+import json
 import os
 import re
+import shutil
 import subprocess
 import tarfile
+import zipfile
+from datetime import datetime, timezone
 from os import PathLike
 from pathlib import Path
 from tempfile import mkdtemp
+from typing import Any
 
 import requests
 from attrs import define, field
 
+from esa_pds4_packager import updates
 from esa_pds4_packager.config import Config, default_settings
+from esa_pds4_packager.updates import SNAPSHOT, Target, UpdateCheckError
 from esa_pds4_packager.xsd_validate import extract_dictionaries, validate_directory
+
+SYNC_TIMEOUT_S = 300
+"""Upper bound for one run of the config synchronizer (it downloads a few MB)."""
+
+DOWNLOAD_READ_TIMEOUT_S = 300
+"""Read timeout for downloading a packager tarball (~80 MB); the connect
+timeout is `Config.update_timeout_s`."""
 
 _TECHNICAL_ERROR_MARKERS = ("PackagerErrorHandler: Technical error",)
 """Fixed substrings that always mean a tooling crash, not a PDS4
@@ -97,6 +111,17 @@ class PDS4TechnicalError(RuntimeError):
 @define
 class PDS4Packager:
     config: Config = field(factory=lambda: default_settings)
+
+    @property
+    def workspace_path(self) -> Path:
+        """`Config.workspace_location`, which holds the installation and its
+        update state (`updates.STATE_FILE`)."""
+        return Path(self.config.workspace_location)
+
+    @property
+    def install_path(self) -> Path:
+        """The ``pds4-packager/`` installation directory."""
+        return self.workspace_path / "pds4-packager"
 
     @property
     def bin_path(self) -> Path:
@@ -196,13 +221,19 @@ class PDS4Packager:
         )
         self.config.logger.debug(f"Config synchronizer path: {self.synchronizer_path}")
 
-        result = subprocess.run(
-            [str(self.synchronizer_path), "-m", self.config.mission, "-s"],
-            check=False,
-            capture_output=True,
-            text=True,
-            env=self._subprocess_env(),
-        )
+        try:
+            result = subprocess.run(
+                [str(self.synchronizer_path), "-m", self.config.mission, "-s"],
+                check=False,
+                capture_output=True,
+                text=True,
+                env=self._subprocess_env(),
+                timeout=SYNC_TIMEOUT_S,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(
+                f"Config synchronizer timed out after {SYNC_TIMEOUT_S} s",
+            ) from exc
 
         if result.returncode != 0:
             self.config.logger.error(
@@ -213,6 +244,8 @@ class PDS4Packager:
             raise RuntimeError(f"Config synchronizer failed: {result.stderr.strip()}")
 
         self.config.logger.info("Config synchronizer completed successfully")
+        # The XSDs extracted for validate_xsd come from the jar just replaced.
+        shutil.rmtree(self.dictionaries_cache_path, ignore_errors=True)
         if result.stdout:
             self.config.logger.debug(f"Config synchronizer output: {result.stdout}")
         if result.stderr:
@@ -221,120 +254,274 @@ class PDS4Packager:
     def download_and_setup_pds4_packager(
         self,
         force_download: bool = False,
+        target: Target | None = None,
     ) -> None:
         """
-        Download and setup PDS4 packager, then run the config synchronizer.
+        Download the packager build ``target`` (default: what `Config.version`
+        resolves to now, see `updates.resolve_target`) and install it into
+        `install_path`, replacing any existing installation in one rename.
 
-        Uses the instance attributes for configuration: workspace_location, version, mission, temp_path.
-
-        Args:
-            force_download: Whether to force download even if packager is already set up
+        Does nothing if a packager is already installed, unless
+        ``force_download``. Does not sync the configuration: see `install`.
         """
+        if self.synchronizer_path.exists() and not force_download:
+            self.config.logger.info("PDS4 packager already set up, skipping download.")
+            return
+        if target is None:
+            target = updates.resolve_target(
+                self.config.version, self.config.update_timeout_s,
+            )
 
-        # Use instance attributes directly
-        workspace_location = self.config.workspace_location
-        version = self.config.version
-        temp_path = self.config.temp_path
+        workspace_path = self.workspace_path.resolve()
+        workspace_path.mkdir(parents=True, exist_ok=True)
+        temp_path = Path(self.config.temp_path or workspace_path)
+        temp_path.mkdir(parents=True, exist_ok=True)
+        archive_file = temp_path / f"pds4-packager-{target.version}-{os.getpid()}.tar.gz"
+        staging = workspace_path / f".pds4-packager.new-{os.getpid()}"
+        retired = workspace_path / f".pds4-packager.old-{os.getpid()}"
 
-        if not temp_path:
-            import tempfile
-
-            temp_path = Path(tempfile.gettempdir())
-
-        archive_file = Path(temp_path) / f"pds4-packager-{version}.tar.gz"
-        workspace_path = Path(workspace_location).resolve()
-
-        if (
-            workspace_path
-            / "pds4-packager"
-            / "bin"
-            / "pds4-packager-config-synchronizer"
-        ).exists():
-            if not force_download:
-                self.config.logger.info(
-                    "PDS4 packager already set up, skipping download."
-                )
-                return
-            self.config.logger.info("Force download enabled, proceeding with download.")
-
-        if not workspace_path.exists():
-            self.config.logger.debug(f"Creating workspace directory: {workspace_path}")
-            workspace_path.mkdir(parents=True, exist_ok=True)
-
-        # Remove existing archive if it exists
-        if archive_file.exists():
-            archive_file.unlink()
-
-        # Determine download URL based on version
-        if version == "SNAPSHOT":
-            url = f"https://planetary.esac.esa.int/pds4-packager/downloads/snapshots/pds4-packager-{version}.tar.gz"
-        else:
-            url = f"https://planetary.esac.esa.int/pds4-packager/downloads/releases/pds4-packager-{version}.tar.gz"
-
-        # Download the archive
-        self.config.logger.info(f"Downloading PDS4 packager {version} from {url}")
-        response = requests.get(url, stream=True)
-        response.raise_for_status()
-
-        with open(archive_file, "wb") as f:
-            f.writelines(response.iter_content(chunk_size=8192))
-
-        self.config.logger.debug(
-            f"Downloaded {archive_file.stat().st_size} bytes to {archive_file}"
+        self.config.logger.info(
+            f"Downloading PDS4 packager {target.version} from {target.url}",
         )
-
-        # Change to workspace directory
-        original_cwd = os.getcwd()
         try:
-            os.chdir(workspace_path)
+            response = requests.get(
+                target.url,
+                stream=True,
+                timeout=(self.config.update_timeout_s, DOWNLOAD_READ_TIMEOUT_S),
+            )
+            response.raise_for_status()
+            with open(archive_file, "wb") as f:
+                f.writelines(response.iter_content(chunk_size=1 << 20))
+            self.config.logger.debug(
+                f"Downloaded {archive_file.stat().st_size} bytes to {archive_file}"
+            )
 
-            # Extract the archive
-            self.config.logger.info(f"Extracting {archive_file} to {workspace_path}")
+            shutil.rmtree(staging, ignore_errors=True)
+            staging.mkdir()
+            self.config.logger.info(f"Extracting {archive_file} to {staging}")
             with tarfile.open(archive_file, "r:gz") as tar:
-                tar.extractall()
+                if hasattr(tarfile, "data_filter"):
+                    tar.extractall(staging, filter="data")
+                else:  # Python < 3.12
+                    tar.extractall(staging)  # noqa: S202
+            extracted = staging / "pds4-packager"
+            if not extracted.is_dir():
+                raise RuntimeError(f"{target.url} has no pds4-packager/ directory")
 
+            if self.install_path.exists():
+                self.install_path.rename(retired)
+            extracted.rename(self.install_path)
         finally:
-            # Restore original working directory
-            self.config.logger.debug(f"Restoring working directory to {original_cwd}")
-            os.chdir(original_cwd)
+            archive_file.unlink(missing_ok=True)
+            shutil.rmtree(staging, ignore_errors=True)
+            shutil.rmtree(retired, ignore_errors=True)
 
     def install(self, force_download: bool = False, sync: bool = False) -> None:
         """
-        Install the PDS4 packager by downloading and setting it up.
+        Download and install the packager (`download_and_setup_pds4_packager`),
+        then optionally run the config synchronizer.
 
-        This method is a wrapper around download_and_setup_pds4_packager with force_download set to True.
+        Takes the update lock (`updates.update_lock`), like `ensure_installed`.
         """
         self.config.logger.info("Installing PDS4 packager...")
-        self.download_and_setup_pds4_packager(force_download=force_download)
+        with updates.update_lock(self.workspace_path):
+            state = updates.read_state(self.workspace_path)
+            target = updates.resolve_target(
+                self.config.version, self.config.update_timeout_s,
+            )
+            if force_download or not self.synchronizer_path.exists():
+                self._install(target, state)
+            if sync:
+                self.config.logger.info("Running config synchronizer after installation.")
+                self._sync_config(state, check=True, force=True)
+            updates.write_state(self.workspace_path, state)
         self.config.logger.info("PDS4 packager installation complete.")
-        if sync:
-            self.config.logger.info("Running config synchronizer after installation.")
-            self.sync()
 
-    def ensure_installed(self) -> None:
+    def ensure_installed(self, *, force_update: bool = False) -> None:
         """
-        Ensure the PDS4 packager is installed and set up.
+        Make sure the packager is installed, and up to date unless offline.
 
-        This method checks if the packager is already installed and runs the config synchronizer if needed.
+        - Not installed: install what `Config.version` resolves to and sync
+          its configuration (needs the network).
+        - Installed, and `Config.check_updates` (or ``force_update``): ask the
+          server whether a newer packager build exists for `Config.version`
+          (``"latest"``: the highest release; ``"SNAPSHOT"``: a changed
+          snapshot tarball; a release number: only if a different one is
+          installed) and reinstall it; then whether the mission configuration
+          jars changed since the last sync, and sync them. Each check is one
+          request with `Config.update_timeout_s`; if the server can't be
+          reached the installation is kept as it is, with a warning.
+        - ``check_updates = False``: no request at all; the configuration is
+          synced only if ``etc/`` is missing.
+
+        Serialized across processes sharing the workspace
+        (`updates.update_lock`).
         """
-        self.config.logger.info("Ensuring PDS4 packager is installed...")
-        if self.packager_path.exists():
-            self.config.logger.info(
-                f"PDS4 packager already exists at {self.packager_path}"
-            )
+        timeout = self.config.update_timeout_s
+        check = self.config.check_updates or force_update
+        with updates.update_lock(self.workspace_path):
+            state = updates.read_state(self.workspace_path)
+            if not self.packager_path.exists():
+                self.config.logger.info("PDS4 packager not found, installing...")
+                try:
+                    target = updates.resolve_target(self.config.version, timeout)
+                except UpdateCheckError as exc:
+                    msg = (
+                        f"PDS4 packager is not installed in {self.install_path} "
+                        f"and the server can't be reached: {exc}"
+                    )
+                    raise RuntimeError(msg) from exc
+                self._install(target, state)
+                self._sync_config(state, check=True, force=True)
+            elif check:
+                try:
+                    self._update_packager(state)
+                except (UpdateCheckError, requests.RequestException, OSError) as exc:
+                    self.config.logger.warning(
+                        f"Could not check for a newer PDS4 packager ({exc}); "
+                        f"keeping {self.installed_version}",
+                    )
 
+            if check or not self._config_jars_present():
+                try:
+                    self._sync_config(state, check=check)
+                except (UpdateCheckError, RuntimeError) as exc:
+                    if not self._config_jars_present():
+                        raise
+                    self.config.logger.warning(
+                        f"Could not update the {self.config.mission} configuration "
+                        f"({exc}); keeping the one synced "
+                        f"{state.get('config_synced_at', 'earlier')}",
+                    )
+            updates.write_state(self.workspace_path, state)
+
+        status = self.status()
+        self.config.logger.info(
+            f"PDS4 packager {status['version']} ready; {self.config.mission} "
+            f"configuration from {status['config_date']}, default dictionary "
+            f"stack {status['dictionary_stack']}",
+        )
+
+    def update(self, *, force: bool = False) -> None:
+        """Check for and apply updates now, even with ``check_updates = False``.
+        ``force`` also re-syncs the configuration when the server reports no
+        change."""
+        self.ensure_installed(force_update=True)
+        if force:
+            with updates.update_lock(self.workspace_path):
+                state = updates.read_state(self.workspace_path)
+                self._sync_config(state, check=True, force=True)
+                updates.write_state(self.workspace_path, state)
+
+    def _install(self, target: Target, state: dict[str, Any]) -> None:
+        fingerprint = None
+        if target.version == SNAPSHOT:
+            try:
+                fingerprint = updates.fingerprint(target.url, self.config.update_timeout_s)
+            except UpdateCheckError as exc:
+                self.config.logger.warning(f"No fingerprint for {target.url}: {exc}")
+        self.download_and_setup_pds4_packager(force_download=True, target=target)
+        state["packager"] = {
+            "version": target.version,
+            "url": target.url,
+            "fingerprint": fingerprint,
+        }
+        # A fresh installation has no (or only bundled) configuration.
+        state.pop("config", None)
+
+    def _update_packager(self, state: dict[str, Any]) -> None:
+        timeout = self.config.update_timeout_s
+        target = updates.resolve_target(self.config.version, timeout)
+        recorded = state.get("packager") or {}
+        installed = recorded.get("version") or updates.installed_lib_version(
+            self.install_path,
+        )
+        if target.version == SNAPSHOT:
+            current = updates.fingerprint(target.url, timeout)
+            if installed == SNAPSHOT and recorded.get("fingerprint") == current:
+                return
+            reason = "a new snapshot build is available"
         else:
-            self.config.logger.info("PDS4 packager not found, installing...")
-            self.install(force_download=True, sync=True)
+            if installed == target.version:
+                state.setdefault(
+                    "packager",
+                    {"version": target.version, "url": target.url, "fingerprint": None},
+                )
+                return
+            reason = f"installed {installed}, wanted {target.version}"
+        self.config.logger.info(f"Updating the PDS4 packager: {reason}")
+        self._install(target, state)
 
-        if not self.etc_path.glob("*.xml"):
-            self.config.logger.warning(
-                "No configuration files found in the etc directory. "
-                "You may need to run the config synchronizer.",
+    def _config_jars_present(self) -> bool:
+        return (self.etc_path / "pds4-validate-data.jar").is_file()
+
+    def _sync_config(
+        self, state: dict[str, Any], *, check: bool, force: bool = False,
+    ) -> None:
+        """Run the synchronizer if ``force``, if ``etc/`` is missing, or (with
+        ``check``) if the server's configuration jars differ from the ones
+        last synced."""
+        urls = updates.synchronizer_urls(
+            self.install_path, self.config.mission, snapshot=True,
+        )
+        current = {
+            url: updates.fingerprint(url, self.config.update_timeout_s) for url in urls
+        } if check else {}
+        if not force and self._config_jars_present() and (
+            not current or current == state.get("config")
+        ):
+            return
+        self.sync()
+        if current:
+            state["config"] = current
+        state["config_synced_at"] = datetime.now(timezone.utc).isoformat(
+            timespec="seconds",
+        )
+
+    @property
+    def installed_version(self) -> str | None:
+        """The installed packager build: as recorded at install time
+        (``"SNAPSHOT"`` or a release number), else read from its ``lib/``."""
+        recorded = (updates.read_state(self.workspace_path).get("packager") or {}).get(
+            "version",
+        )
+        return recorded or updates.installed_lib_version(self.install_path)
+
+    @property
+    def dictionary_stack(self) -> str | None:
+        """The default PDS4 dictionary stack id of the synced configuration
+        (``pds4-dictionary-stacks-applicability.json`` in
+        ``etc/pds4-validate-data.jar``)."""
+        jar = self.etc_path / "pds4-validate-data.jar"
+        try:
+            with zipfile.ZipFile(jar) as archive:
+                name = next(
+                    n for n in archive.namelist()
+                    if n.endswith("pds4-dictionary-stacks-applicability.json")
+                )
+                value = json.loads(archive.read(name)).get("default")
+        except (OSError, KeyError, StopIteration, ValueError, zipfile.BadZipFile):
+            return None
+        return str(value) if value is not None else None
+
+    def status(self) -> dict[str, Any]:
+        """What is installed: packager version, configuration date and
+        default dictionary stack (for logs and the ``status`` command)."""
+        jar = self.etc_path / "pds4-validate-data.jar"
+        config_date = (
+            datetime.fromtimestamp(jar.stat().st_mtime, timezone.utc).isoformat(
+                timespec="seconds",
             )
-            self.sync()
-
-        self.config.logger.info("PDS4 packager is ready for use.")
+            if jar.is_file()
+            else None
+        )
+        return {
+            "install_path": str(self.install_path),
+            "version": self.installed_version,
+            "requested_version": self.config.version,
+            "config_date": config_date,
+            "dictionary_stack": self.dictionary_stack,
+        }
 
     def _clean_ansi(self, text: str) -> str:
         """

@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.10, <4.0"
 resolution-markers = [
     "python_full_version >= '3.11'",
@@ -356,6 +356,7 @@ dependencies = [
     { name = "loguru" },
     { name = "lxml" },
     { name = "platformdirs" },
+    { name = "requests" },
     { name = "typed-settings", extra = ["attrs"] },
 ]
 
@@ -384,6 +385,7 @@ requires-dist = [
     { name = "loguru", specifier = ">=0.7.2,<0.8" },
     { name = "lxml", specifier = ">=6.1.1" },
     { name = "platformdirs", specifier = ">=4.3.8" },
+    { name = "requests", specifier = ">=2.31" },
     { name = "typed-settings", extras = ["attrs"], specifier = ">=24.6.0" },
 ]
 

@@ -31,6 +31,7 @@ validate against the wrong schema.
 
 from __future__ import annotations
 
+import shutil
 import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -82,19 +83,38 @@ class _LocalResolver(etree.Resolver):  # type: ignore[misc]
         return None
 
 
+_CACHE_SOURCE = ".source"
+"""File in the XSD cache recording which ``pds4-validate-data.jar`` (size and
+mtime) it was extracted from."""
+
+
 def extract_dictionaries(jar_path: Path, cache_dir: Path) -> None:
     """Extract every ``*.xsd`` in ``jar_path`` (``pds4-validate-data.jar``)
-    into ``cache_dir``, flattened to just its basename. Idempotent and
-    cheap to call unconditionally: a no-op once ``cache_dir`` already has
-    at least one ``*.xsd`` in it -- see `PDS4Packager.ensure_xsd_cache`.
+    into ``cache_dir``, flattened to just its basename. Cheap to call
+    unconditionally: a no-op while ``cache_dir`` was extracted from this same
+    jar (size and mtime, recorded in ``cache_dir/.source``); re-extracted
+    from scratch once the jar changes, e.g. after a config sync -- see
+    `PDS4Packager.ensure_xsd_cache`.
     """
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    if any(cache_dir.glob("*.xsd")):
+    populated = cache_dir.is_dir() and any(cache_dir.glob("*.xsd"))
+    try:
+        stat = jar_path.stat()
+    except OSError:
+        if populated:  # no jar to compare with: keep what is there
+            return
+        raise
+    source = f"{jar_path.resolve()}|{stat.st_size}|{stat.st_mtime_ns}"
+    marker = cache_dir / _CACHE_SOURCE
+    if populated and marker.is_file() and marker.read_text() == source:
         return
+    if cache_dir.exists():
+        shutil.rmtree(cache_dir)
+    cache_dir.mkdir(parents=True)
     with zipfile.ZipFile(jar_path) as archive:
         for name in archive.namelist():
             if name.endswith(".xsd"):
                 (cache_dir / Path(name).name).write_bytes(archive.read(name))
+    marker.write_text(source)
 
 
 def _build_schema(
